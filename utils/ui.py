@@ -31,7 +31,7 @@ html, body, [class*="css"] {font-family: 'Inter', sans-serif;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"], [data-testid="stSidebarNav"],
 [data-testid="stSidebarCollapsedControl"] {display: none !important;}
 header[data-testid="stHeader"] {background: transparent !important;}
-.block-container {padding-top: 3.5rem !important; max-width: 1280px;}
+.block-container {padding-top: 3.2rem !important; max-width: 1280px;}
 h1, h2, h3, h4 {color: #E0E6ED !important; letter-spacing: -0.01em;}
 .page-hero {background: linear-gradient(135deg, #12261f 0%, #10151f 55%, #0E1117 100%);
   border: 1px solid #1f2d2a; border-radius: 16px; padding: 22px 28px; margin: 8px 0 18px 0;}
@@ -44,6 +44,12 @@ h1, h2, h3, h4 {color: #E0E6ED !important; letter-spacing: -0.01em;}
 [data-testid="stMetricValue"] {font-size: 1.3rem;}
 [data-testid="stMetricValue"] > div {white-space: normal; overflow-wrap: anywhere; line-height: 1.2;}
 .stButton > button, .stDownloadButton > button {border-radius: 10px; font-weight: 700;}
+/* Üst navigasyon butonlarını kompaktlaştırıp 7 sekmenin ekrana tam sığmasını sağlar */
+div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
+  padding: 0.42rem 0.35rem !important;
+  font-size: 0.84rem !important;
+  white-space: nowrap !important;
+}
 .stTabs [data-baseweb="tab-list"] {gap: 6px;}
 .stTabs [data-baseweb="tab"] {background: #161922; border-radius: 10px 10px 0 0; padding: 8px 16px;}
 .callout {background: #171a22; padding: 12px 16px; border-radius: 10px; margin: 8px 0; border-left: 4px solid #00C896;}
@@ -84,14 +90,24 @@ div[data-baseweb="select"] > div:hover, div[data-baseweb="select"] > div:focus-w
 """
 
 
+def _is_active_nav(label: str, title: str) -> bool:
+    t = title.lower()
+    l = label.lower()
+    if l == t or l in t or t in l:
+        return True
+    if "afet" in l and "afet" in t:
+        return True
+    return False
+
+
 def setup_page(title: str, icon: str = "🧭"):
     """Her sayfanın ilk çağrısı: sayfa ayarı, tema ve gezinme çubuğu."""
     st.set_page_config(page_title=f"Nexus KDS | {title}", page_icon=icon, layout="wide",
                        initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
-    cols = st.columns(len(NAV))
+    cols = st.columns(len(NAV), gap="small")
     for idx, (c, (path, label, ic)) in enumerate(zip(cols, NAV)):
-        aktif = (label == title) or (title == "Afet Lojistiği" and "Afet" in label)
+        aktif = _is_active_nav(label, title)
         if c.button(f"{ic} {label}", key=f"top_nav_{idx}", use_container_width=True,
                     type="primary" if aktif else "secondary"):
             st.switch_page(path)
