@@ -30,7 +30,8 @@ CSS = """
 html, body, [class*="css"] {font-family: 'Inter', sans-serif;}
 [data-testid="stSidebar"], [data-testid="collapsedControl"], [data-testid="stSidebarNav"],
 [data-testid="stSidebarCollapsedControl"] {display: none !important;}
-.block-container {padding-top: 1.2rem; max-width: 1280px;}
+header[data-testid="stHeader"] {background: transparent !important;}
+.block-container {padding-top: 3.5rem !important; max-width: 1280px;}
 h1, h2, h3, h4 {color: #E0E6ED !important; letter-spacing: -0.01em;}
 .page-hero {background: linear-gradient(135deg, #12261f 0%, #10151f 55%, #0E1117 100%);
   border: 1px solid #1f2d2a; border-radius: 16px; padding: 22px 28px; margin: 8px 0 18px 0;}
@@ -89,8 +90,11 @@ def setup_page(title: str, icon: str = "🧭"):
                        initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
     cols = st.columns(len(NAV))
-    for c, (path, label, ic) in zip(cols, NAV):
-        c.page_link(path, label=label, icon=ic)
+    for idx, (c, (path, label, ic)) in enumerate(zip(cols, NAV)):
+        aktif = (label == title) or (title == "Afet Lojistiği" and "Afet" in label)
+        if c.button(f"{ic} {label}", key=f"top_nav_{idx}", use_container_width=True,
+                    type="primary" if aktif else "secondary"):
+            st.switch_page(path)
 
 
 def page_header(title: str, subtitle: str, chips=()):
