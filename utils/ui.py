@@ -126,12 +126,26 @@ def setup_page(title: str, icon: str = "🧭"):
     st.set_page_config(page_title=f"Nexus KDS | {title}", page_icon=icon, layout="wide",
                        initial_sidebar_state="collapsed")
     st.markdown(CSS, unsafe_allow_html=True)
-    cols = st.columns(len(NAV), gap="small")
-    for idx, (c, (path, label, ic)) in enumerate(zip(cols, NAV)):
-        aktif = _is_active_nav(label, title)
-        if c.button(f"{ic} {label}", key=f"top_nav_{idx}", use_container_width=True,
-                    type="primary" if aktif else "secondary"):
-            st.switch_page(path)
+
+    secenekler = [f"{ic} {label}" for _, label, ic in NAV]
+    yollar = {f"{ic} {label}": path for path, label, ic in NAV}
+
+    aktif_index = 0
+    for idx, (_, label, _) in enumerate(NAV):
+        if _is_active_nav(label, title):
+            aktif_index = idx
+            break
+
+    secilen = st.pills(
+        "Gezinme",
+        options=secenekler,
+        default=secenekler[aktif_index],
+        label_visibility="collapsed",
+        key=f"nav_pills_{title}",
+    )
+
+    if secilen and secilen != secenekler[aktif_index]:
+        st.switch_page(yollar[secilen])
 
 
 def page_header(title: str, subtitle: str, chips=()):
