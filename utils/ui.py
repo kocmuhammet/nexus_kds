@@ -187,7 +187,7 @@ def export_panel(key: str, basename: str, title: str, subtitle: str, kpis, build
                "(göstergeler, harita, grafikler, tablolar, varsayımlar).")
     auto = False
     if deck is not None or fmap is not None:
-        auto = st.checkbox("🛰️ Canlı haritaları otomatik ekle (3D Pydeck + klasik Folium)", value=True,
+        auto = st.checkbox("🛰️ Canlı haritaları otomatik ekle (3D Pydeck + klasik Folium)", value=False,
                            key=f"{key}_auto",
                            help="Arka planda başsız Chrome/Edge açılıp haritalar görüntülenir (yaklaşık 20 sn). "
                                 "Gerekenler: pip install selenium, Chrome veya Edge ve internet.")
