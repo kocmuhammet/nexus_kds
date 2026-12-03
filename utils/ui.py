@@ -50,6 +50,27 @@ div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
   font-size: 0.84rem !important;
   white-space: nowrap !important;
 }
+/* Mobil cihazlarda üst menüyü alt alta uzun liste yerine 2'li kompakt ızgara yapar */
+@media (max-width: 768px) {
+  .block-container {padding-top: 2.8rem !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important;}
+  div[data-testid="stHorizontalBlock"]:first-of-type {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+  }
+  div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"] {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:first-child {
+    grid-column: span 2 !important;
+  }
+  div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
+    padding: 0.35rem 0.4rem !important;
+    font-size: 0.8rem !important;
+    min-height: 2.1rem !important;
+  }
+}
 .stTabs [data-baseweb="tab-list"] {gap: 6px;}
 .stTabs [data-baseweb="tab"] {background: #161922; border-radius: 10px 10px 0 0; padding: 8px 16px;}
 .callout {background: #171a22; padding: 12px 16px; border-radius: 10px; margin: 8px 0; border-left: 4px solid #00C896;}
