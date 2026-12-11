@@ -406,15 +406,19 @@ if st.session_state.modul3_hesapla:
         st.plotly_chart(charts.sweep_chart(grid, S, VEH_AD, kr, float(w[ki])), use_container_width=True)
         olas = monte_carlo_win_prob(X, w, BENEFIT, mask)
         st.plotly_chart(charts.winprob_bar(VEH_AD, olas), use_container_width=True)
-from utils.firebase_sync import render_mobile_publish_box
+    from utils.firebase_sync import render_mobile_publish_box
 
-render_mobile_publish_box(
-    module_key="soguk_zincir",
-    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
-    default_role="soguk_zincir_soforu",
-    metrics={
-        "Hedef Sıcaklık": "2°C - 8°C",
-        "Termal Risk": "Düşük (%12)",
-        "Tahmini Süre": "2 sa 45 dk",
-    },
-)
+    st.markdown("---")
+    render_mobile_publish_box(
+        module_key="m3",
+        default_title=f"AFAD Kriz Müdahale Planı ({merkez})",
+        default_region=f"{merkez} → {', '.join(b['Bölge'] for b in bolgeler)}",
+        default_role="afet_ekibi",
+        metrics={
+            "Ana Filo Önerisi": ana_filo,
+            "Operasyon Yarıçapı": f"{fmt_int(plan['Mesafe (km)'].sum())} km",
+            "Etkilenen Nüfus": f"{fmt_int(plan['Etkilenen Kişi'].sum())} kişi",
+            "Toplam Maliyet": f"{fmt_int(plan['Maliyet (₺)'].sum())} ₺",
+            "Kopuk Yollu Bölge": f"{int((plan['Yol'] == 'Kopuk').sum())} bölge",
+        },
+    )

@@ -4,10 +4,14 @@ from firebase_admin import credentials, firestore
 from datetime import datetime, timezone
 
 MODULE_META = {
-    "m1": ("Makro Lojistik", "bolge_yoneticisi"),
-    "m2": ("Şehir İçi Dağıtım", "sehir_ici_kurye"),
-    "m3": ("Afet Lojistiği", "afet_ekibi"),
-    "m4": ("Soğuk Zincir", "soguk_zincir_soforu"),
+    "m1": ("m1", "Makro Lojistik", "bolge_yoneticisi"),
+    "makro_lojistik": ("m1", "Makro Lojistik", "bolge_yoneticisi"),
+    "m2": ("m2", "Şehir İçi Dağıtım", "sehir_ici_kurye"),
+    "sehir_ici": ("m2", "Şehir İçi Dağıtım", "sehir_ici_kurye"),
+    "m3": ("m3", "Afet Lojistiği", "afet_ekibi"),
+    "afet_lojistigi": ("m3", "Afet Lojistiği", "afet_ekibi"),
+    "m4": ("m4", "Soğuk Zincir", "soguk_zincir_soforu"),
+    "soguk_zincir": ("m4", "Soğuk Zincir", "soguk_zincir_soforu"),
 }
 
 ROLE_LABELS = {
@@ -32,8 +36,13 @@ def get_firestore_client():
     return firestore.client()
 
 def _kpis_to_dict(kpis) -> dict:
+    if not kpis:
+        return {}
+    if isinstance(kpis, dict):
+        return {str(k): str(v) for k, v in kpis.items()}
+
     result = {}
-    for item in kpis or []:
+    for item in kpis:
         label = str(item[0])
         val = str(item[1])
         if len(item) > 2 and item[2]:
@@ -41,9 +50,29 @@ def _kpis_to_dict(kpis) -> dict:
         result[label] = val
     return result
 
-def render_mobile_publish_box(mod_key: str, default_title: str, subtitle: str, kpis):
-    module_name, default_role = MODULE_META.get(mod_key, ("Karar Destek", "admin"))
-    metrics_dict = _kpis_to_dict(kpis)
+def render_mobile_publish_box(
+    mod_key: str | None = None,
+    default_title: str = "Operasyon Raporu",
+    subtitle: str = "",
+    kpis=None,
+    *,
+    module_key: str | None = None,
+    title: str | None = None,
+    default_region: str | None = None,
+    region: str | None = None,
+    default_role: str | None = None,
+    metrics=None,
+    **kwargs,
+):
+    raw_key = (module_key or mod_key or "m1").strip().lower()
+    norm_mod, module_name, meta_role = MODULE_META.get(
+        raw_key, ("m1", "Karar Destek", "admin")
+    )
+
+    resolved_title = title or default_title
+    resolved_region = default_region or region or subtitle
+    resolved_role = default_role if default_role in ROLE_LABELS else meta_role
+    metrics_dict = _kpis_to_dict(metrics if metrics is not None else kpis)
 
     st.markdown("#### 📱 Saha Mobil Uygulamasına Canlı Aktar")
     with st.expander("Metrikleri ve saha talimatını mobil personele gönder", expanded=False):
@@ -51,38 +80,43 @@ def render_mobile_publish_box(mod_key: str, default_title: str, subtitle: str, k
         with c1:
             report_title = st.text_input(
                 "Operasyon Başlığı",
-                value=default_title,
-                key=f"{mod_key}_mob_title",
+                value=resolved_title,
+                key=f"{norm_mod}_mob_title",
             )
             target_role = st.selectbox(
                 "Hedef Saha Rolü",
                 options=list(ROLE_LABELS.keys()),
-                index=list(ROLE_LABELS.keys()).index(default_role),
+                index=list(ROLE_LABELS.keys()).index(resolved_role),
                 format_func=lambda r: ROLE_LABELS[r],
-                key=f"{mod_key}_mob_role",
+                key=f"{norm_mod}_mob_role",
             )
         with c2:
-            region = st.text_input(
+            region_input = st.text_input(
                 "Bölge / Rota Özeti",
-                value=subtitle,
-                key=f"{mod_key}_mob_region",
+                value=resolved_region,
+                key=f"{norm_mod}_mob_region",
             )
             field_note = st.text_input(
                 "Saha Personeline Not",
                 placeholder="Örn: Öncelikli sevkiyat, varışta teslim onayı girin.",
-                key=f"{mod_key}_mob_note",
+                key=f"{norm_mod}_mob_note",
             )
 
-        if st.button("🚀 Sahaya Canlı Yayınla", type="primary", use_container_width=True, key=f"{mod_key}_mob_send"):
+        if st.button(
+            "🚀 Sahaya Canlı Yayınla",
+            type="primary",
+            use_container_width=True,
+            key=f"{norm_mod}_mob_send",
+        ):
             try:
                 db = get_firestore_client()
                 doc_ref = db.collection("nexus_reports").document()
                 doc_ref.set({
-                    "module": mod_key,
+                    "module": norm_mod,
                     "moduleName": module_name,
                     "title": report_title,
                     "targetRole": target_role,
-                    "region": region,
+                    "region": region_input,
                     "metrics": metrics_dict,
                     "fieldNote": field_note,
                     "status": "yeni",
@@ -91,4 +125,4 @@ def render_mobile_publish_box(mod_key: str, default_title: str, subtitle: str, k
                 })
                 st.success(f"Canlı aktarım tamamlandı! Mobil ekrana anında düştü (Kayıt: {doc_ref.id})")
             except Exception as e:
-                st.error(f"Firebase bağlantı hatası (Secrets ayarını kontrol edin): {e}")
+                st.error(f"Firebase aktarım hatası: {e}")

@@ -328,15 +328,19 @@ if st.session_state.modul2_hesapla:
         st.markdown("Her bölge için araçlar maliyet sırasıyla denenir; ilk üç kısıttan birini bozan araç elenir.")
         st.dataframe(df_gerekce, use_container_width=True, hide_index=True)
         st.caption("Maliyet = sabit + (₺/km × rota km) + (personel ücreti × süre). Seçim: kısıtları sağlayan en ucuz araç.")
-from utils.firebase_sync import render_mobile_publish_box
+    from utils.firebase_sync import render_mobile_publish_box
 
-render_mobile_publish_box(
-    module_key="soguk_zincir",
-    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
-    default_role="soguk_zincir_soforu",
-    metrics={
-        "Hedef Sıcaklık": "2°C - 8°C",
-        "Termal Risk": "Düşük (%12)",
-        "Tahmini Süre": "2 sa 45 dk",
-    },
-)
+    st.markdown("---")
+    render_mobile_publish_box(
+        module_key="m2",
+        default_title=f"{merkez_ilce} Şehir İçi Dağıtım ({kargo_sayisi} Kargo)",
+        default_region=f"{merkez_ilce} · {kurye_sayisi} Kurye Bölgesi",
+        default_role="sehir_ici_kurye",
+        metrics={
+            "Toplam Kargo": f"{kargo_sayisi} adet",
+            "Toplam Rota": f"{fmt_int(df['Rota (km)'].sum())} km",
+            "Toplam Maliyet": f"{fmt_int(df['Maliyet (₺)'].sum())} ₺",
+            "En Uzun Vardiya": f"{fmt_num(df['Süre (sa)'].max(), 1)} sa",
+            "Silhouette Skoru": f"{sil:.2f}",
+        },
+    )

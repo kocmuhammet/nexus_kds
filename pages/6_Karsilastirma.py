@@ -91,15 +91,3 @@ with c1:
     download_excel({"Karar Gunlugu": tum}, "nexus_karar_gunlugu.xlsx", "📥 Karar günlüğünü Excel olarak indir")
 with c2:
     st.button("🗑️ Günlüğü temizle", use_container_width=True, on_click=lambda: st.session_state.update(_log=[]))
-from utils.firebase_sync import render_mobile_publish_box
-
-render_mobile_publish_box(
-    module_key="soguk_zincir",
-    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
-    default_role="soguk_zincir_soforu",
-    metrics={
-        "Hedef Sıcaklık": "2°C - 8°C",
-        "Termal Risk": "Düşük (%12)",
-        "Tahmini Süre": "2 sa 45 dk",
-    },
-)

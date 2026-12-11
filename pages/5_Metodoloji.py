@@ -100,15 +100,3 @@ st.markdown("""
 - Lloyd, S. P. (1982). Least squares quantization in PCM. *IEEE Transactions on Information Theory, 28*(2).
 - Rousseeuw, P. J. (1987). Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. *Journal of Computational and Applied Mathematics, 20*.
 """)
-from utils.firebase_sync import render_mobile_publish_box
-
-render_mobile_publish_box(
-    module_key="soguk_zincir",
-    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
-    default_role="soguk_zincir_soforu",
-    metrics={
-        "Hedef Sıcaklık": "2°C - 8°C",
-        "Termal Risk": "Düşük (%12)",
-        "Tahmini Süre": "2 sa 45 dk",
-    },
-)

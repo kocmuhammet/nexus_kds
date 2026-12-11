@@ -310,15 +310,21 @@ if st.session_state.modul1_hesapla:
         en_iyi = int(np.argmax(olasilik))
         st.caption(f"1500 rastgele ağırlık setinde **{ev['Araç'].iloc[en_iyi]}** %{olasilik[en_iyi] * 100:.0f} "
                    "olasılıkla birinci geldi. Yüksek oran, kararın tercih belirsizliğine karşı sağlam olduğunu gösterir.")
-from utils.firebase_sync import render_mobile_publish_box
 
-render_mobile_publish_box(
-    module_key="soguk_zincir",
-    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
-    default_role="soguk_zincir_soforu",
-    metrics={
-        "Hedef Sıcaklık": "2°C - 8°C",
-        "Termal Risk": "Düşük (%12)",
-        "Tahmini Süre": "2 sa 45 dk",
-    },
-)
+
+    from utils.firebase_sync import render_mobile_publish_box
+
+    st.markdown("---")
+    render_mobile_publish_box(
+        module_key="m1",
+        default_title=f"{baslangic} → {', '.join(hedef_adlari)} ({fmt_num(yuk_tonaji, 1)} ton)",
+        default_region=zincir,
+        default_role="bolge_yoneticisi",
+        metrics={
+            "Önerilen Filo": f"{int(kazanan['Gereken Adet'])} × {kazanan['Araç']}",
+            "Toplam Mesafe": f"{fmt_int(toplam_km)} km",
+            "Tahmini Süre": f"{fmt_num(toplam_sa, 1)} sa",
+            "Maliyet": f"{fmt_int(kazanan['Maliyet (₺)'])} ₺",
+            "CO₂ Emisyonu": f"{fmt_int(kazanan['CO₂ (kg)'])} kg",
+        },
+    )
