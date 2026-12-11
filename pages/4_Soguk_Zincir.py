@@ -10,10 +10,12 @@ from utils.maps import route_deck, show_deck
 from utils.places import HOSPITAL_OPTIONS, hospital_label
 from utils.mcdm import topsis, utility_matrix
 from utils.routing import solve_vrptw
+
 from utils.thermal import simulate, temp_at
 from utils.ui import (ahp_panel, callout, clean_table, export_panel, fmt_int, fmt_num, geo_notice, kpi_row,
                       log_decision, page_header, place_picker, scenario_picker, setup_page, show_map)
-
+from utils.ui import render_brand_logo
+render_brand_logo()
 setup_page("Soğuk Zincir", "❄️")
 page_header(
     "Tıbbi Ürün ve Soğuk Zincir (VRPTW) KDS",

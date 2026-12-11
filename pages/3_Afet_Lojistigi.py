@@ -10,11 +10,13 @@ import streamlit as st
 from utils import charts
 from utils.geo import geocode, haversine_matrix
 from utils.maps import CHARSET_ARG
+
 from utils.places import PLACE_OPTIONS
 from utils.mcdm import ahp, matrix_from_values, monte_carlo_win_prob, topsis, utility_matrix, weight_sweep
 from utils.ui import (ahp_panel, callout, clean_table, export_panel, fmt_int, fmt_num, geo_notice, kpi_row,
                       log_decision, page_header, place_picker, scenario_picker, setup_page, show_map)
-
+from utils.ui import render_brand_logo
+render_brand_logo()
 setup_page("Afet Lojistiği", "🚨")
 page_header(
     "AFAD Kriz Yönetimi ve Afet Lojistiği",

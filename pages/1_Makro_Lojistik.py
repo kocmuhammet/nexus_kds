@@ -11,9 +11,11 @@ from utils.maps import route_deck, show_deck
 from utils.places import PLACE_OPTIONS
 from utils.mcdm import monte_carlo_win_prob, stability, topsis, utility_matrix, weight_sweep
 from utils.routing import solve_tsp
+
 from utils.ui import (ahp_panel, callout, clean_table, export_panel, fmt_int, fmt_num, geo_notice, kpi_row,
                       log_decision, page_header, place_picker, scenario_picker, setup_page, show_map)
-
+from utils.ui import render_brand_logo
+render_brand_logo()
 setup_page("Şehirler Arası Lojistik", "🚛")
 page_header(
     "Şehirler Arası Lojistik ve Filo Optimizasyonu",

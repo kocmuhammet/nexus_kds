@@ -4,7 +4,8 @@ import streamlit as st
 
 from utils import charts
 from utils.ui import callout, download_excel, page_header, setup_page
-
+from utils.ui import render_brand_logo
+render_brand_logo()
 setup_page("Karşılaştırma", "⚖️")
 page_header(
     "Karar Günlüğü ve Senaryo Karşılaştırma",

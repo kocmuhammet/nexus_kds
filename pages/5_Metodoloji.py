@@ -1,7 +1,8 @@
 import streamlit as st
 
 from utils.ui import callout, page_header, setup_page
-
+from utils.ui import render_brand_logo
+render_brand_logo()
 setup_page("Metodoloji", "📚")
 page_header(
     "Metodoloji ve Sınırlılıklar",
