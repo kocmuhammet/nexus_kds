@@ -269,6 +269,8 @@ def export_panel(key: str, basename: str, title: str, subtitle: str, kpis, build
                            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                            use_container_width=True, key=f"{key}_dl_w")
         st.caption("Dosyalar son hazırlanan sonuca aittir; girdileri değiştirip yeniden başlattıysanız raporu tekrar hazırlayın.")
+        from utils.firebase_sync import render_mobile_publish_box
+        render_mobile_publish_box(key, title, subtitle, kpis)
 
 
 def _apply_scenario(mod: str, scenarios: dict, flag: str):
