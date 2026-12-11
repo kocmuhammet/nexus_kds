@@ -312,6 +312,7 @@ def render_brand_logo(*args, **kwargs) -> None:
     """Eski sayfa çağrılarıyla geriye dönük uyumluluk sağlar (logo artık setup_page içinde çiziliyor)."""
     pass
 
+
 def export_panel(key: str, basename: str, title: str, subtitle: str, kpis, build, notes=(), deck=None, fmap=None):
     """Excel + Word raporu. build() -> (tables: dict[str, DataFrame], images: [(başlık, png_bytes)]).
     Ağır işlem (grafik çizimi) yalnızca 'Raporu hazırla' tuşuna basılınca yapılır."""
@@ -367,8 +368,6 @@ def export_panel(key: str, basename: str, title: str, subtitle: str, kpis, build
                            mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                            use_container_width=True, key=f"{key}_dl_w")
         st.caption("Dosyalar son hazırlanan sonuca aittir; girdileri değiştirip yeniden başlattıysanız raporu tekrar hazırlayın.")
-        from utils.firebase_sync import render_mobile_publish_box
-        render_mobile_publish_box(key, title, subtitle, kpis)
 
 
 def _apply_scenario(mod: str, scenarios: dict, flag: str):
