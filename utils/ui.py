@@ -1,9 +1,11 @@
 """Ortak arayüz bileşenleri: tema, gezinme çubuğu, KPI'lar, AHP paneli, dışa aktarma."""
 from __future__ import annotations
 
+import base64
 import io
 from datetime import datetime
 from itertools import combinations
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -13,6 +15,17 @@ from utils.mcdm import ahp, matrix_from_values
 
 PRIMARY = "#00C896"
 KIND = {"success": "#00C896", "info": "#3498DB", "warn": "#FFB020", "danger": "#FF4B4B"}
+
+_ROOT_DIR = Path(__file__).resolve().parent.parent
+_LOGO_PATHS = [
+    _ROOT_DIR / "assets" / "nexus_logo.png",
+    _ROOT_DIR / "assets" / "icon" / "nexus_logo.png",
+    _ROOT_DIR / "assets" / "logo.png",
+    _ROOT_DIR / "nexus_logo.png",
+    _ROOT_DIR / "logo.png",
+    _ROOT_DIR / "static" / "nexus_logo.png",
+    _ROOT_DIR / "static" / "logo.png",
+]
 
 NAV = [
     ("app.py", "Ana Merkez", "🏠"),
@@ -33,6 +46,47 @@ html, body, [class*="css"] {font-family: 'Inter', sans-serif;}
 header[data-testid="stHeader"] {background: transparent !important;}
 .block-container {padding-top: 3.2rem !important; max-width: 1280px;}
 h1, h2, h3, h4 {color: #E0E6ED !important; letter-spacing: -0.01em;}
+.brand-nav-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #12261f 0%, #161b26 100%);
+  border: 1px solid rgba(0, 200, 150, 0.35);
+  border-radius: 12px;
+  padding: 5px 12px 5px 7px;
+}
+.brand-nav-box img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: cover;
+  display: block;
+}
+.brand-nav-fallback {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(0, 200, 150, 0.18);
+  color: #00E0AB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.brand-nav-title {
+  color: #E0E6ED;
+  font-weight: 800;
+  font-size: 0.92rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+.brand-nav-sub {
+  color: #00C896;
+  font-weight: 600;
+  font-size: 0.68rem;
+  line-height: 1.1;
+}
 .page-hero {background: linear-gradient(135deg, #12261f 0%, #10151f 55%, #0E1117 100%);
   border: 1px solid #1f2d2a; border-radius: 16px; padding: 22px 28px; margin: 8px 0 18px 0;}
 .page-hero h1 {margin: 0; font-size: 1.9rem; font-weight: 800;}
@@ -50,7 +104,7 @@ div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
   font-size: 0.84rem !important;
   white-space: nowrap !important;
 }
-/* Mobil cihazlarda üst menüyü alt alta uzun liste yerine 2'li kompakt ızgara yapar */
+/* Mobil cihazlarda üst logo ve menüyü tam genişlikte düzgün hizalar */
 @media (max-width: 768px) {
   .block-container {padding-top: 2.8rem !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important;}
   div[data-testid="stHorizontalBlock"]:first-of-type {
@@ -62,7 +116,8 @@ div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
     width: 100% !important;
     min-width: 0 !important;
   }
-  div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:first-child {
+  div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:first-child,
+  div[data-testid="stHorizontalBlock"]:first-of-type > div[data-testid="stColumn"]:nth-child(2) {
     grid-column: span 2 !important;
   }
   div[data-testid="stHorizontalBlock"]:first-of-type .stButton > button {
@@ -111,6 +166,14 @@ div[data-baseweb="select"] > div:hover, div[data-baseweb="select"] > div:focus-w
 """
 
 
+@st.cache_data(show_spinner=False)
+def _get_logo_info() -> tuple[str | None, str | None]:
+    for p in _LOGO_PATHS:
+        if p.exists():
+            return base64.b64encode(p.read_bytes()).decode("utf-8"), str(p)
+    return None, None
+
+
 def _is_active_nav(label: str, title: str) -> bool:
     t = title.lower()
     l = label.lower()
@@ -122,9 +185,16 @@ def _is_active_nav(label: str, title: str) -> bool:
 
 
 def setup_page(title: str, icon: str = "🧭"):
-    """Her sayfanın ilk çağrısı: sayfa ayarı, tema ve gezinme çubuğu."""
-    st.set_page_config(page_title=f"Nexus KDS | {title}", page_icon=icon, layout="wide",
-                       initial_sidebar_state="collapsed")
+    """Her sayfanın ilk çağrısı: sayfa ayarı, tema, logo ve gezinme çubuğu."""
+    logo_b64, logo_path = _get_logo_info()
+    page_icon = logo_path if logo_path else icon
+
+    st.set_page_config(
+        page_title=f"Nexus KDS | {title}",
+        page_icon=page_icon,
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
     st.markdown(CSS, unsafe_allow_html=True)
 
     secenekler = [f"{ic} {label}" for _, label, ic in NAV]
@@ -136,13 +206,37 @@ def setup_page(title: str, icon: str = "🧭"):
             aktif_index = idx
             break
 
-    secilen = st.pills(
-        "Gezinme",
-        options=secenekler,
-        default=secenekler[aktif_index],
-        label_visibility="collapsed",
-        key=f"nav_pills_{title}",
-    )
+    try:
+        col_logo, col_nav = st.columns([1.45, 5.55], vertical_alignment="center")
+    except TypeError:
+        col_logo, col_nav = st.columns([1.45, 5.55])
+
+    with col_logo:
+        if logo_b64:
+            img_tag = f'<img src="data:image/png;base64,{logo_b64}" alt="Nexus KDS Logo" />'
+        else:
+            img_tag = '<div class="brand-nav-fallback">NX</div>'
+        st.markdown(
+            f"""
+            <div class="brand-nav-box">
+                {img_tag}
+                <div>
+                    <div class="brand-nav-title">NEXUS KDS</div>
+                    <div class="brand-nav-sub">Karar Destek Sistemi</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    with col_nav:
+        secilen = st.pills(
+            "Gezinme",
+            options=secenekler,
+            default=secenekler[aktif_index],
+            label_visibility="collapsed",
+            key=f"nav_pills_{title}",
+        )
 
     if secilen and secilen != secenekler[aktif_index]:
         st.switch_page(yollar[secilen])
@@ -241,7 +335,7 @@ def export_panel(key: str, basename: str, title: str, subtitle: str, kpis, build
                              capture.folium_html(fmap()) if fmap is not None else None]
                     (png3d, err3d), (pngf, errf) = capture.capture_htmls(htmls)
                     if deck is not None:
-                        if png3d:   # ilk görsel her modülde statik haritadır: canlı 3D görüntüyle değiştirilir
+                        if png3d:
                             images[0] = ("Canlı 3D harita (Pydeck, uygulama görünümü)", png3d)
                         else:
                             st.warning(f"3D harita yakalanamadı ({err3d}). Raporda statik harita kullanıldı.")
@@ -257,7 +351,7 @@ def export_panel(key: str, basename: str, title: str, subtitle: str, kpis, build
                     "docx": report.build_word(title, subtitle, kpis, tables, images, notes)}
             except ImportError:
                 st.error("Rapor için paketler eksik. Kurulum: pip install python-docx matplotlib openpyxl")
-            except Exception as e:  # kullanıcıya anlaşılır hata
+            except Exception as e:
                 st.error(f"Rapor hazırlanamadı: {e}")
     rep = st.session_state.get(f"{key}_rep")
     if rep:
@@ -281,7 +375,7 @@ def _apply_scenario(mod: str, scenarios: dict, flag: str):
         st.session_state[k] = v
     st.session_state[f"_scn_{mod}"] = name
     st.session_state[f"{mod}_scn_ver"] = st.session_state.get(f"{mod}_scn_ver", 0) + 1
-    st.session_state[flag] = True  # senaryo yüklenince sonuçlar hemen hesaplanır
+    st.session_state[flag] = True
 
 
 def scenario_picker(mod: str, scenarios: dict, flag: str):
@@ -336,7 +430,7 @@ def show_map(m, height: int = 500, key=None):
     from streamlit_folium import st_folium
     try:
         st_folium(m, height=height, use_container_width=True, returned_objects=[], key=key)
-    except TypeError:  # eski streamlit-folium sürümleri
+    except TypeError:
         st_folium(m, height=height, width=1100, returned_objects=[], key=key)
 
 
