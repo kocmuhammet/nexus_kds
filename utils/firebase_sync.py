@@ -21,6 +21,12 @@ ROLE_LABELS = {
 def get_firestore_client():
     if not firebase_admin._apps:
         cred_dict = dict(st.secrets["firebase"])
+        raw_key = str(cred_dict.get("private_key", ""))
+        cred_dict["private_key"] = (
+            raw_key.replace("\\n", "\n")
+            .replace("----_BEGIN PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----")
+            .strip()
+        )
         cred = credentials.Certificate(cred_dict)
         firebase_admin.initialize_app(cred)
     return firestore.client()
