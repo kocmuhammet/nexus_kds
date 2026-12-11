@@ -327,4 +327,16 @@ if st.session_state.modul1_hesapla:
             "Maliyet": f"{fmt_int(kazanan['Maliyet (₺)'])} ₺",
             "CO₂ Emisyonu": f"{fmt_int(kazanan['CO₂ (kg)'])} kg",
         },
+        map_data={
+            "paths": [{"name": "Optimize Rota", "color": "#00C896", "coords": yol_koord}],
+            "markers": [
+                {
+                    "lat": la,
+                    "lon": lo,
+                    "label": f"{k}. {sira_isim[k]}",
+                    "color": "#00C896" if k == 0 else ("#FF4B4B" if k == len(sira_coord) - 1 else "#FFB020"),
+                }
+                for k, (la, lo) in enumerate(sira_coord)
+            ],
+        },
     )

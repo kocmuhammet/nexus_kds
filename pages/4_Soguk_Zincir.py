@@ -369,6 +369,16 @@ if st.session_state.modul4_hesapla:
     from utils.firebase_sync import render_mobile_publish_box
 
     st.markdown("---")
+    _sc_markers = [{"lat": coords[0][0], "lon": coords[0][1], "label": f"Çıkış: {merkez}", "color": "#1D4ED8"}]
+    for e in S["plan"]["schedule"]:
+        _t_var = temp_at(S["sim"], e["arrival"])
+        _ok = _t_var <= urun["limit"] and e["late"] <= 1e-6
+        _sc_markers.append({
+            "lat": coords[e["node"]][0],
+            "lon": coords[e["node"]][1],
+            "label": f"{S['sira'].index(e['node'])}. {isimler[e['node']]} ({_t_var:.1f}°C)",
+            "color": "#00C896" if _ok else "#FF4B4B",
+        })
     render_mobile_publish_box(
         module_key="m4",
         default_title=f"{urun_tipi} Soğuk Zincir Sevkiyatı",
@@ -380,5 +390,9 @@ if st.session_state.modul4_hesapla:
             "Tepe / Eşik Sıcaklık": f"{S['tepe']:.1f}°C / {urun['limit']:.0f}°C",
             "Görev Süresi": f"{fmt_num(S['sure'], 0)} dk",
             "Maliyet": f"{fmt_int(S['maliyet'])} ₺",
+        },
+        map_data={
+            "paths": [{"name": secilen, "color": "#0E7490", "coords": yol_koord}],
+            "markers": _sc_markers,
         },
     )

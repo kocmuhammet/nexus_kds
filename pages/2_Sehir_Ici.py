@@ -331,6 +331,20 @@ if st.session_state.modul2_hesapla:
     from utils.firebase_sync import render_mobile_publish_box
 
     st.markdown("---")
+    _mob_paths = [
+        {"name": f"Bölge {k + 1}", "color": RENKLER[k % len(RENKLER)], "coords": _yol(r)}
+        for k, r in enumerate(rotalar)
+        if r is not None
+    ]
+    _mob_markers = [{"lat": lat0, "lon": lon0, "label": "Ana Depo", "color": "#0F172A"}] + [
+        {
+            "lat": float(k_lat[i]),
+            "lon": float(k_lon[i]),
+            "label": f"Kargo #{i + 1} (Bölge {int(etiket[i]) + 1})",
+            "color": RENKLER[int(etiket[i]) % len(RENKLER)],
+        }
+        for i in range(kargo_sayisi)
+    ]
     render_mobile_publish_box(
         module_key="m2",
         default_title=f"{merkez_ilce} Şehir İçi Dağıtım ({kargo_sayisi} Kargo)",
@@ -343,4 +357,5 @@ if st.session_state.modul2_hesapla:
             "En Uzun Vardiya": f"{fmt_num(df['Süre (sa)'].max(), 1)} sa",
             "Silhouette Skoru": f"{sil:.2f}",
         },
+        map_data={"paths": _mob_paths, "markers": _mob_markers},
     )

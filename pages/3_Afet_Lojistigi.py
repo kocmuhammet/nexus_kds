@@ -409,6 +409,7 @@ if st.session_state.modul3_hesapla:
     from utils.firebase_sync import render_mobile_publish_box
 
     st.markdown("---")
+    _yol_renk = {"Açık": "#00C896", "Kısmi göçük": "#FFB020", "Kopuk": "#FF4B4B"}
     render_mobile_publish_box(
         module_key="m3",
         default_title=f"AFAD Kriz Müdahale Planı ({merkez})",
@@ -420,5 +421,25 @@ if st.session_state.modul3_hesapla:
             "Etkilenen Nüfus": f"{fmt_int(plan['Etkilenen Kişi'].sum())} kişi",
             "Toplam Maliyet": f"{fmt_int(plan['Maliyet (₺)'].sum())} ₺",
             "Kopuk Yollu Bölge": f"{int((plan['Yol'] == 'Kopuk').sum())} bölge",
+        },
+        map_data={
+            "paths": [
+                {
+                    "name": f"{merkez} → {b['Bölge']}",
+                    "color": _yol_renk.get(b["Yol Durumu"], "#FFB020"),
+                    "coords": [us, (b["lat"], b["lon"])],
+                }
+                for b in bolgeler
+            ],
+            "markers": [{"lat": us[0], "lon": us[1], "label": f"Üs: {merkez}", "color": "#1D4ED8"}]
+            + [
+                {
+                    "lat": b["lat"],
+                    "lon": b["lon"],
+                    "label": f"{b['Bölge']} ({b['Yol Durumu']})",
+                    "color": _yol_renk.get(b["Yol Durumu"], "#FFB020"),
+                }
+                for b in bolgeler
+            ],
         },
     )

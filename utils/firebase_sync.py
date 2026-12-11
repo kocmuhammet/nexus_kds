@@ -50,6 +50,32 @@ def _kpis_to_dict(kpis) -> dict:
         result[label] = val
     return result
 
+def _normalize_map_data(map_data: dict | None) -> dict | None:
+    if not map_data:
+        return None
+    paths = []
+    for p in map_data.get("paths", []):
+        coords = [{"lat": float(c[0]), "lon": float(c[1])} for c in p.get("coords", [])]
+        if len(coords) >= 2:
+            paths.append({
+                "name": str(p.get("name", "Rota")),
+                "color": str(p.get("color", "#00C896")),
+                "coords": coords,
+            })
+
+    markers = []
+    for m in map_data.get("markers", []):
+        markers.append({
+            "lat": float(m["lat"]),
+            "lon": float(m["lon"]),
+            "label": str(m.get("label", "")),
+            "color": str(m.get("color", "#00C896")),
+        })
+
+    if not paths and not markers:
+        return None
+    return {"paths": paths, "markers": markers}
+
 def render_mobile_publish_box(
     mod_key: str | None = None,
     default_title: str = "Operasyon Raporu",
@@ -62,6 +88,7 @@ def render_mobile_publish_box(
     region: str | None = None,
     default_role: str | None = None,
     metrics=None,
+    map_data: dict | None = None,
     **kwargs,
 ):
     raw_key = (module_key or mod_key or "m1").strip().lower()
@@ -73,9 +100,10 @@ def render_mobile_publish_box(
     resolved_region = default_region or region or subtitle
     resolved_role = default_role if default_role in ROLE_LABELS else meta_role
     metrics_dict = _kpis_to_dict(metrics if metrics is not None else kpis)
+    clean_map = _normalize_map_data(map_data)
 
     st.markdown("#### 📱 Saha Mobil Uygulamasına Canlı Aktar")
-    with st.expander("Metrikleri ve saha talimatını mobil personele gönder", expanded=False):
+    with st.expander("Metrikleri, haritayı ve saha talimatını mobil personele gönder", expanded=False):
         c1, c2 = st.columns(2)
         with c1:
             report_title = st.text_input(
@@ -102,6 +130,9 @@ def render_mobile_publish_box(
                 key=f"{norm_mod}_mob_note",
             )
 
+        if clean_map:
+            st.caption(f"🗺️ Harita verisi hazır: {len(clean_map['paths'])} rota hattı, {len(clean_map['markers'])} durak noktası aktarılacak.")
+
         if st.button(
             "🚀 Sahaya Canlı Yayınla",
             type="primary",
@@ -111,7 +142,7 @@ def render_mobile_publish_box(
             try:
                 db = get_firestore_client()
                 doc_ref = db.collection("nexus_reports").document()
-                doc_ref.set({
+                payload = {
                     "module": norm_mod,
                     "moduleName": module_name,
                     "title": report_title,
@@ -122,7 +153,11 @@ def render_mobile_publish_box(
                     "status": "yeni",
                     "createdAt": firestore.SERVER_TIMESTAMP,
                     "updatedAt": datetime.now(timezone.utc).isoformat(),
-                })
-                st.success(f"Canlı aktarım tamamlandı! Mobil ekrana anında düştü (Kayıt: {doc_ref.id})")
+                }
+                if clean_map:
+                    payload["mapData"] = clean_map
+
+                doc_ref.set(payload)
+                st.success(f"Canlı aktarım tamamlandı! Harita ve metrikler mobil ekrana düştü (Kayıt: {doc_ref.id})")
             except Exception as e:
                 st.error(f"Firebase aktarım hatası: {e}")
