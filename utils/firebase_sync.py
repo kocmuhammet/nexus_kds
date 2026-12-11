@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import streamlit as st
 import firebase_admin
 from firebase_admin import credentials, firestore
@@ -22,6 +24,7 @@ ROLE_LABELS = {
     "soguk_zincir_soforu": "Soğuk Zincir Operatörü",
 }
 
+
 def get_firestore_client():
     if not firebase_admin._apps:
         cred_dict = dict(st.secrets["firebase"])
@@ -34,6 +37,7 @@ def get_firestore_client():
         cred = credentials.Certificate(cred_dict)
         firebase_admin.initialize_app(cred)
     return firestore.client()
+
 
 def _kpis_to_dict(kpis) -> dict:
     if not kpis:
@@ -50,12 +54,18 @@ def _kpis_to_dict(kpis) -> dict:
         result[label] = val
     return result
 
+
 def _normalize_map_data(map_data: dict | None) -> dict | None:
     if not map_data:
         return None
     paths = []
     for p in map_data.get("paths", []):
-        coords = [{"lat": float(c[0]), "lon": float(c[1])} for c in p.get("coords", [])]
+        coords = []
+        for c in p.get("coords", []):
+            if isinstance(c, dict):
+                coords.append({"lat": float(c["lat"]), "lon": float(c["lon"])})
+            else:
+                coords.append({"lat": float(c[0]), "lon": float(c[1])})
         if len(coords) >= 2:
             paths.append({
                 "name": str(p.get("name", "Rota")),
@@ -75,6 +85,7 @@ def _normalize_map_data(map_data: dict | None) -> dict | None:
     if not paths and not markers:
         return None
     return {"paths": paths, "markers": markers}
+
 
 def render_mobile_publish_box(
     mod_key: str | None = None,
@@ -131,7 +142,10 @@ def render_mobile_publish_box(
             )
 
         if clean_map:
-            st.caption(f"🗺️ Harita verisi hazır: {len(clean_map['paths'])} rota hattı, {len(clean_map['markers'])} durak noktası aktarılacak.")
+            st.caption(
+                f"🗺️ Harita verisi hazır: {len(clean_map['paths'])} rota hattı, "
+                f"{len(clean_map['markers'])} durak noktası aktarılacak."
+            )
 
         if st.button(
             "🚀 Sahaya Canlı Yayınla",
@@ -161,3 +175,8 @@ def render_mobile_publish_box(
                 st.success(f"Canlı aktarım tamamlandı! Harita ve metrikler mobil ekrana düştü (Kayıt: {doc_ref.id})")
             except Exception as e:
                 st.error(f"Firebase aktarım hatası: {e}")
+
+
+def publish_report_to_mobile(*args, **kwargs):
+    """Eski sayfa/rapor çağrılarıyla geriye dönük uyumluluk sağlar."""
+    return None
