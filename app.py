@@ -1,7 +1,30 @@
 import streamlit as st
 
 from utils.ui import setup_page
+import os
 
+
+LOGO_PATH = "assets/nexus_logo.png"
+
+# 1. Tarayıcı sekmesi ikonu ve sayfa ayarları (Dosyanın en üstünde olmalı)
+st.set_page_config(
+    page_title="Nexus KDS | Karar Destek Sistemi",
+    page_icon=LOGO_PATH if os.path.exists(LOGO_PATH) else "🚚",
+    layout="wide",
+)
+
+# 2. Üst sol köşe ve Sidebar (Yan Menü) logosu
+if os.path.exists(LOGO_PATH):
+    st.logo(LOGO_PATH, size="large")
+
+# 3. Ana ekran üst başlığında logo + başlık görünümü
+col_logo, col_title = st.columns([1, 11], vertical_alignment="center")
+with col_logo:
+    if os.path.exists(LOGO_PATH):
+        st.image(LOGO_PATH, width=64)
+with col_title:
+    st.markdown("## NEXUS KDS — Lojistik Karar Destek Sistemi")
+    st.caption("Canlı Operasyon Analitiği ve Saha Yönetim Merkezi")
 setup_page("Ana Merkez", "🧭")
 
 # ------------------------------------------------------------------ HERO
