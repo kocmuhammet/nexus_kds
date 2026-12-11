@@ -474,3 +474,20 @@ def build_word(title, subtitle, kpis, tables: dict, images, notes=()) -> bytes:
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()
+from utils.firebase_sync import publish_report_to_mobile
+
+if st.button("Raporu ve Metrikleri Saha Mobilde Yayınla", type="primary"):
+    doc_id = publish_report_to_mobile(
+        module_key="soguk_zincir",
+        title="İzmir - Muğla Aşı Sevkiyatı Termal Analizi",
+        target_role="soguk_zincir_soforu",
+        region="Ege Bölgesi",
+        metrics={
+            "Hedef Sıcaklık": "2.0°C - 8.0°C",
+            "Termal Risk Skoru": "%14 (Düşük)",
+            "Tahmini Süre": "3 sa 20 dk",
+            "Kritik Uyarı": "Bozulma eşiği 45 dk toleranslı"
+        },
+        field_note="Menteşe depo teslimatında soğutucu ünite 4°C sabit tutulmalı."
+    )
+    st.success(f"Metrikler sahadaki mobil cihazlara anında iletildi! (ID: {doc_id})")

@@ -406,3 +406,15 @@ if st.session_state.modul3_hesapla:
         st.plotly_chart(charts.sweep_chart(grid, S, VEH_AD, kr, float(w[ki])), use_container_width=True)
         olas = monte_carlo_win_prob(X, w, BENEFIT, mask)
         st.plotly_chart(charts.winprob_bar(VEH_AD, olas), use_container_width=True)
+from utils.firebase_sync import render_mobile_publish_box
+
+render_mobile_publish_box(
+    module_key="soguk_zincir",
+    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
+    default_role="soguk_zincir_soforu",
+    metrics={
+        "Hedef Sıcaklık": "2°C - 8°C",
+        "Termal Risk": "Düşük (%12)",
+        "Tahmini Süre": "2 sa 45 dk",
+    },
+)

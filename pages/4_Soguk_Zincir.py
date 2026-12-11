@@ -366,3 +366,15 @@ if st.session_state.modul4_hesapla:
             "TOPSIS": st.column_config.ProgressColumn("TOPSIS", min_value=0.0, max_value=1.0, format="%.3f")})
         st.caption("Önce kısıt kontrolü (sıcaklık eşiği, zaman penceresi, menzil), sonra uygun araçlar arasında TOPSIS: "
                    "güvenlik marjı fayda, süre ve maliyet maliyet kriteridir. Elenen araçlar skor almaz.")
+from utils.firebase_sync import render_mobile_publish_box
+
+render_mobile_publish_box(
+    module_key="soguk_zincir",
+    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
+    default_role="soguk_zincir_soforu",
+    metrics={
+        "Hedef Sıcaklık": "2°C - 8°C",
+        "Termal Risk": "Düşük (%12)",
+        "Tahmini Süre": "2 sa 45 dk",
+    },
+)

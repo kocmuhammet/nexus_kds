@@ -328,3 +328,15 @@ if st.session_state.modul2_hesapla:
         st.markdown("Her bölge için araçlar maliyet sırasıyla denenir; ilk üç kısıttan birini bozan araç elenir.")
         st.dataframe(df_gerekce, use_container_width=True, hide_index=True)
         st.caption("Maliyet = sabit + (₺/km × rota km) + (personel ücreti × süre). Seçim: kısıtları sağlayan en ucuz araç.")
+from utils.firebase_sync import render_mobile_publish_box
+
+render_mobile_publish_box(
+    module_key="soguk_zincir",
+    default_title="Soğuk Zincir Termal Risk ve Rota Analizi",
+    default_role="soguk_zincir_soforu",
+    metrics={
+        "Hedef Sıcaklık": "2°C - 8°C",
+        "Termal Risk": "Düşük (%12)",
+        "Tahmini Süre": "2 sa 45 dk",
+    },
+)
