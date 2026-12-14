@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import streamlit as st
 import firebase_admin
-from firebase_admin import credentials, firestore
+from firebase_admin import credentials, firestore, messaging
 from datetime import datetime, timezone
 
 MODULE_META = {
@@ -22,6 +22,13 @@ ROLE_LABELS = {
     "sehir_ici_kurye": "Şehir İçi Dağıtım Personeli",
     "afet_ekibi": "Afet Lojistiği Saha Ekibi",
     "soguk_zincir_soforu": "Soğuk Zincir Operatörü",
+}
+
+_MODULE_FCM_META = {
+    "m1": ("nexus_makro_lojistik_v1", "🚚 MAKRO LOJİSTİK • Yeni Sevkiyat Planı", "#00C896"),
+    "m2": ("nexus_sehir_ici_v1", "📦 ŞEHİR İÇİ DAĞITIM • Yeni Rota Görevi", "#D97706"),
+    "m3": ("nexus_afet_acil_v1", "🚨 ACİL DURUM • Afet Müdahale Planı", "#DC2626"),
+    "m4": ("nexus_saglik_soguk_v1", "❄️ SAĞLIK & SOĞUK ZİNCİR • Yeni Sevkiyat", "#0E7490"),
 }
 
 
@@ -85,6 +92,68 @@ def _normalize_map_data(map_data: dict | None) -> dict | None:
     if not paths and not markers:
         return None
     return {"paths": paths, "markers": markers}
+
+
+def _send_fcm_push(
+    report_id: str,
+    module: str,
+    title: str,
+    target_role: str,
+    region: str = "",
+    field_note: str = "",
+) -> tuple[int, list[str]]:
+    """Uygulama kapalıyken dahi cihazlara modül bazlı FCM push bildirimi gönderir."""
+    channel_id, notif_title, color_hex = _MODULE_FCM_META.get(
+        module, _MODULE_FCM_META["m1"]
+    )
+
+    clean_title = str(title or "Yeni Saha Görevi").strip()
+    clean_region = str(region or "").strip()
+    clean_note = str(field_note or "").strip()
+
+    body_lines = [clean_title]
+    if clean_region:
+        body_lines.append(f"Bölge: {clean_region}")
+    if clean_note:
+        body_lines.append(f"Not: {clean_note}")
+    body_text = "\n".join(body_lines)
+
+    # Hedef saha rolü + admin konusuna gönder (target_role == 'admin' ise tek sefer gider)
+    topics = {f"role_{target_role}", "role_admin"}
+    sent_count = 0
+    errors: list[str] = []
+
+    for topic in topics:
+        msg = messaging.Message(
+            notification=messaging.Notification(
+                title=notif_title,
+                body=body_text,
+            ),
+            data={
+                "report_id": str(report_id),
+                "module": str(module),
+                "title": clean_title,
+                "region": clean_region,
+                "field_note": clean_note,
+            },
+            android=messaging.AndroidConfig(
+                priority="high",
+                notification=messaging.AndroidNotification(
+                    channel_id=channel_id,
+                    color=color_hex,
+                    sound="default",
+                    click_action="FLUTTER_NOTIFICATION_CLICK",
+                ),
+            ),
+            topic=topic,
+        )
+        try:
+            messaging.send(msg)
+            sent_count += 1
+        except Exception as exc:
+            errors.append(f"{topic}: {exc}")
+
+    return sent_count, errors
 
 
 def render_mobile_publish_box(
@@ -172,7 +241,22 @@ def render_mobile_publish_box(
                     payload["mapData"] = clean_map
 
                 doc_ref.set(payload)
-                st.success(f"Canlı aktarım tamamlandı! Harita ve metrikler mobil ekrana düştü (Kayıt: {doc_ref.id})")
+
+                sent_count, push_errors = _send_fcm_push(
+                    report_id=doc_ref.id,
+                    module=norm_mod,
+                    title=report_title,
+                    target_role=target_role,
+                    region=region_input,
+                    field_note=field_note,
+                )
+
+                st.success(
+                    f"Canlı aktarım tamamlandı! Harita, metrikler ve anlık bildirim gönderildi "
+                    f"(Kayıt: {doc_ref.id} • Bildirim Kanalı: {sent_count} hedef)"
+                )
+                if push_errors:
+                    st.warning(f"Kayıt eklendi ancak bazı bildirim kanallarında uyarı oluştu: {' | '.join(push_errors)}")
             except Exception as e:
                 st.error(f"Firebase aktarım hatası: {e}")
 
