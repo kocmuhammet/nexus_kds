@@ -95,14 +95,15 @@ def _normalize_map_data(map_data: dict | None) -> dict | None:
 
 
 def _send_fcm_push(
+    db,
     report_id: str,
     module: str,
     title: str,
     target_role: str,
     region: str = "",
     field_note: str = "",
-) -> tuple[int, list[str]]:
-    """Uygulama kapalıyken dahi cihazlara modül bazlı FCM push bildirimi gönderir."""
+) -> tuple[int, int, list[str]]:
+    """Hem kayıtlı cihaz token'larına (fcmToken) hem de rol konularına FCM bildirimi gönderir."""
     channel_id, notif_title, color_hex = _MODULE_FCM_META.get(
         module, _MODULE_FCM_META["m1"]
     )
@@ -118,42 +119,79 @@ def _send_fcm_push(
         body_lines.append(f"Not: {clean_note}")
     body_text = "\n".join(body_lines)
 
-    # Hedef saha rolü + admin konusuna gönder (target_role == 'admin' ise tek sefer gider)
-    topics = {f"role_{target_role}", "role_admin"}
-    sent_count = 0
+    data_payload = {
+        "report_id": str(report_id),
+        "module": str(module),
+        "title": clean_title,
+        "region": clean_region,
+        "field_note": clean_note,
+    }
+
+    android_cfg = messaging.AndroidConfig(
+        priority="high",
+        notification=messaging.AndroidNotification(
+            channel_id=channel_id,
+            color=color_hex,
+            sound="default",
+            click_action="FLUTTER_NOTIFICATION_CLICK",
+        ),
+    )
+
+    target_roles = {target_role, "admin"}
+    token_sent = 0
+    topic_sent = 0
     errors: list[str] = []
 
-    for topic in topics:
-        msg = messaging.Message(
-            notification=messaging.Notification(
-                title=notif_title,
-                body=body_text,
-            ),
-            data={
-                "report_id": str(report_id),
-                "module": str(module),
-                "title": clean_title,
-                "region": clean_region,
-                "field_note": clean_note,
-            },
-            android=messaging.AndroidConfig(
-                priority="high",
-                notification=messaging.AndroidNotification(
-                    channel_id=channel_id,
-                    color=color_hex,
-                    sound="default",
-                    click_action="FLUTTER_NOTIFICATION_CLICK",
-                ),
-            ),
-            topic=topic,
-        )
-        try:
-            messaging.send(msg)
-            sent_count += 1
-        except Exception as exc:
-            errors.append(f"{topic}: {exc}")
+    # 1. İlgili rol ve admin kullanıcılarının fcmToken adreslerine doğrudan push gönder
+    seen_tokens: set[str] = set()
+    for u_doc in db.collection("users").stream():
+        u_data = u_doc.to_dict() or {}
+        if u_data.get("role") not in target_roles:
+            continue
+        tok = u_data.get("fcmToken")
+        if not isinstance(tok, str) or not tok.strip() or tok.strip() in seen_tokens:
+            continue
 
-    return sent_count, errors
+        clean_tok = tok.strip()
+        seen_tokens.add(clean_tok)
+        user_label = str(u_data.get("fullName") or u_doc.id)
+
+        try:
+            messaging.send(
+                messaging.Message(
+                    notification=messaging.Notification(
+                        title=notif_title,
+                        body=body_text,
+                    ),
+                    data=data_payload,
+                    android=android_cfg,
+                    token=clean_tok,
+                )
+            )
+            token_sent += 1
+        except Exception as exc:
+            errors.append(f"Cihaz ({user_label}): {exc}")
+
+    # 2. Yedek olarak rol konularına (topic) da push gönder
+    for role_name in target_roles:
+        topic = f"role_{role_name}"
+        try:
+            messaging.send(
+                messaging.Message(
+                    notification=messaging.Notification(
+                        title=notif_title,
+                        body=body_text,
+                    ),
+                    data=data_payload,
+                    android=android_cfg,
+                    topic=topic,
+                )
+            )
+            topic_sent += 1
+        except Exception as exc:
+            errors.append(f"Topic ({topic}): {exc}")
+
+    return token_sent, topic_sent, errors
 
 
 def render_mobile_publish_box(
@@ -242,7 +280,8 @@ def render_mobile_publish_box(
 
                 doc_ref.set(payload)
 
-                sent_count, push_errors = _send_fcm_push(
+                token_sent, topic_sent, push_errors = _send_fcm_push(
+                    db=db,
                     report_id=doc_ref.id,
                     module=norm_mod,
                     title=report_title,
@@ -252,11 +291,15 @@ def render_mobile_publish_box(
                 )
 
                 st.success(
-                    f"Canlı aktarım tamamlandı! Harita, metrikler ve anlık bildirim gönderildi "
-                    f"(Kayıt: {doc_ref.id} • Bildirim Kanalı: {sent_count} hedef)"
+                    f"Canlı aktarım tamamlandı! (Kayıt: {doc_ref.id} • "
+                    f"Doğrudan Cihaz: {token_sent} • Rol Kanalı: {topic_sent})"
                 )
+                if token_sent == 0:
+                    st.info(
+                        "Not: Hedef rolde kayıtlı fcmToken bulunamadı; mobil uygulamada güncel APK ile giriş yapıldığında token otomatik kaydedilir."
+                    )
                 if push_errors:
-                    st.warning(f"Kayıt eklendi ancak bazı bildirim kanallarında uyarı oluştu: {' | '.join(push_errors)}")
+                    st.warning(f"Bildirim uyarıları: {' | '.join(push_errors)}")
             except Exception as e:
                 st.error(f"Firebase aktarım hatası: {e}")
 
